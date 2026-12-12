@@ -1,0 +1,19 @@
+{
+  "name": "dev/yd-crud",
+  "description": "CRUD application for Yandex Disk via API",
+  "type": "project",
+  "require": {
+    "arhitector/yandex": "dev-master",
+    "php-http/message-factory": "^1.1"
+  },
+  "autoload": {
+    "psr-4": {
+      "App\\": "src/"
+    }
+  },
+  "config": {
+    "allow-plugins": {
+      "php-http/discovery": true
+    }
+  }
+}
