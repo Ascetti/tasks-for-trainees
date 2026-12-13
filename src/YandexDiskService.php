@@ -162,6 +162,17 @@ final class YandexDiskService
   }
 
   /**
+   * Копирует ресурс на Яндекс Диске.
+   */
+  public function copyResource(string $sourcePath, string $targetPath, bool $overwrite = false): void
+  {
+    $this->execute(function () use ($sourcePath, $targetPath, $overwrite): void {
+      $resource = $this->getResource($sourcePath);
+      $resource->copy($targetPath, $overwrite);
+    }, "Не удалось скопировать ресурс: {$sourcePath}");
+  }
+
+  /**
    * Перемещает или переименовывает ресурс на Яндекс Диске.
    */
   public function moveResource(string $sourcePath, string $targetPath, bool $overwrite = false): void
@@ -232,7 +243,9 @@ final class YandexDiskService
       $suffix = $details !== '' ? " ({$details})" : '';
       throw new RuntimeException("Указанный ресурс не найден на Яндекс Диске{$suffix}.", 0, $e);
     } catch (AlreadyExistsException $e) {
-      throw new RuntimeException('Ресурс с таким именем уже существует.', 0, $e);
+      $details = trim($e->getMessage());
+      $suffix = $details !== '' ? " ({$details})" : '';
+      throw new RuntimeException("Ресурс с таким именем уже существует{$suffix}.", 0, $e);
     } catch (OutOfSpaceException $e) {
       throw new RuntimeException('Недостаточно свободного места на Яндекс Диске.', 0, $e);
     } catch (ServiceException $e) {

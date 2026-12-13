@@ -107,6 +107,7 @@ final class DiskController
         'upload_file' => $this->uploadFile($currentPath, $files),
         'replace_file' => $this->replaceFile($currentPath, $post, $files),
         'rename_resource' => $this->renameResource($currentPath, $post),
+        'copy_resource' => $this->copyResource($currentPath, $post),
         'move_resource' => $this->moveResource($currentPath, $post),
         'delete_resource' => $this->deleteResource($currentPath, $post),
         default => throw new RuntimeException('Неизвестное действие.'),
@@ -246,6 +247,10 @@ final class DiskController
     $targetDir = $this->pathHelper->parent($oldFilePath);
     $newFilePath = $this->pathHelper->join($targetDir, '/' . $newName);
 
+    if ($oldFilePath !== $newFilePath && $this->resourceExistsInFolder($targetDir, $newName)) {
+      throw new RuntimeException("Ресурс \"{$newName}\" уже существует. Замена на существующее имя запрещена.");
+    }
+
     $this->diskService?->uploadFile($newFilePath, $tmpName, true);
 
     if ($oldFilePath !== $newFilePath) {
@@ -276,6 +281,25 @@ final class DiskController
     $this->flash->success("Ресурс переименован в «{$newName}».");
 
     return $sourcePath === $currentPath ? $destinationPath : $currentPath;
+  }
+
+  /**
+   * @param array<string, mixed> $post
+   */
+  private function copyResource(string $currentPath, array $post): string
+  {
+    $sourcePath = $this->pathHelper->normalize((string) ($post['source_path'] ?? ''));
+    $targetDir = $this->pathHelper->normalize((string) ($post['target_dir'] ?? '/'));
+
+    if ($sourcePath === '/') {
+      throw new RuntimeException('Нельзя скопировать корневую директорию.');
+    }
+
+    $destinationPath = $this->pathHelper->join($targetDir, '/' . basename($sourcePath));
+    $this->diskService?->copyResource($sourcePath, $destinationPath, false);
+    $this->flash->success("Ресурс скопирован в «{$targetDir}».");
+
+    return $currentPath;
   }
 
   /**
@@ -341,5 +365,21 @@ final class DiskController
     if (str_contains($name, '/') || str_contains($name, '\\')) {
       throw new InvalidArgumentException('Имя не должно содержать символы «/» и «\».');
     }
+  }
+
+  private function resourceExistsInFolder(string $dirPath, string $itemName): bool
+  {
+    if ($this->diskService === null) {
+      return false;
+    }
+
+    $items = $this->diskService->listFolder($dirPath);
+    foreach ($items as $item) {
+      if ((string) ($item['name'] ?? '') === $itemName) {
+        return true;
+      }
+    }
+
+    return false;
   }
 }
