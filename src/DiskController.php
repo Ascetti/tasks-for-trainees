@@ -248,7 +248,7 @@ final class DiskController
     $newFilePath = $this->pathHelper->join($targetDir, '/' . $newName);
 
     if ($oldFilePath !== $newFilePath && $this->resourceExistsInFolder($targetDir, $newName)) {
-      throw new RuntimeException("Ресурс \"{$newName}\" уже существует. Замена на существующее имя запрещена.");
+      throw new RuntimeException("Ресурс «{$newName}» уже существует. Замена на существующее имя запрещена.");
     }
 
     $this->diskService?->uploadFile($newFilePath, $tmpName, true);
@@ -293,6 +293,13 @@ final class DiskController
 
     if ($sourcePath === '/') {
       throw new RuntimeException('Нельзя скопировать корневую директорию.');
+    }
+
+    $sourceDir = $this->pathHelper->parent($sourcePath);
+    $itemName = basename($sourcePath);
+
+    if ($sourceDir === $targetDir && $this->resourceExistsInFolder($targetDir, $itemName)) {
+      throw new RuntimeException("Ресурс «{$itemName}» уже существует в текущей директории \"{$targetDir}\".");
     }
 
     $destinationPath = $this->pathHelper->join($targetDir, '/' . basename($sourcePath));
